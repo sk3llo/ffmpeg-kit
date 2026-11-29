@@ -277,6 +277,10 @@ void logCallbackDataAdd(int level, AVBPrint *data) {
 
     // CREATE DATA STRUCT FIRST
     struct CallbackData *newData = (struct CallbackData*)av_malloc(sizeof(struct CallbackData));
+    if (newData == NULL) {
+        // Out of memory: the line is dropped. Return before the queue and the in-transit count are touched.
+        return;
+    }
     newData->type = LogType;
     newData->sessionId = globalSessionId;
     newData->logLevel = level;
@@ -316,6 +320,9 @@ void statisticsCallbackDataAdd(int frameNumber, float fps, float quality, int64_
 
     // CREATE DATA STRUCT FIRST
     struct CallbackData *newData = (struct CallbackData*)av_malloc(sizeof(struct CallbackData));
+    if (newData == NULL) {
+        return;
+    }
     newData->type = StatisticsType;
     newData->sessionId = globalSessionId;
     newData->statisticsFrameNumber = frameNumber;
@@ -536,10 +543,13 @@ void *callbackThreadFunction() {
 
                 int size = callbackData->logData.len;
 
+                // NULL, with an OutOfMemoryError pending, when the Java heap is full: the line is dropped.
                 jbyteArray byteArray = (jbyteArray) (*env)->NewByteArray(env, size);
-                (*env)->SetByteArrayRegion(env, byteArray, 0, size, callbackData->logData.str);
-                (*env)->CallStaticVoidMethod(env, configClass, logMethod, (jlong) callbackData->sessionId, callbackData->logLevel, byteArray);
-                (*env)->DeleteLocalRef(env, byteArray);
+                if (byteArray != NULL) {
+                    (*env)->SetByteArrayRegion(env, byteArray, 0, size, callbackData->logData.str);
+                    (*env)->CallStaticVoidMethod(env, configClass, logMethod, (jlong) callbackData->sessionId, callbackData->logLevel, byteArray);
+                    (*env)->DeleteLocalRef(env, byteArray);
+                }
 
                 // CLEAN LOG DATA
                 av_bprint_finalize(&callbackData->logData, NULL);
@@ -554,6 +564,14 @@ void *callbackThreadFunction() {
                     callbackData->statisticsSize, callbackData->statisticsTime,
                     callbackData->statisticsBitrate, callbackData->statisticsSpeed);
 
+            }
+
+            // Any JNI call with an exception pending aborts the process, and FFmpegKitConfig's callbacks
+            // only catch Exception: an Error from an app's callback, or NewByteArray's OutOfMemoryError,
+            // is still pending here.
+            if ((*env)->ExceptionCheck(env)) {
+                LOGW("Exception pending after a callback for session %ld; cleared.", callbackData->sessionId);
+                (*env)->ExceptionClear(env);
             }
 
             atomic_fetch_sub(&sessionInTransitMessageCountMap[callbackData->sessionId % SESSION_MAP_SIZE], 1);
