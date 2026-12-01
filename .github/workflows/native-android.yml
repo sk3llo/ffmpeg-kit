@@ -36,6 +36,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Gradle's own downloads come from Maven Central, which answers a busy runner with 429.
+          cache: gradle
       - name: prerequisites
         run: |
           sudo apt-get update
