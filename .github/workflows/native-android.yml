@@ -75,10 +75,12 @@ jobs:
           target: google_apis
           disable-animations: true
           script: cd android && ./gradlew --no-daemon :ffmpeg-kit-android-lib:connectedDebugAndroidTest
-      - name: test reports
+      - name: test reports and logcat
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-test-reports
-          path: android/ffmpeg-kit-android-lib/build/reports/androidTests/
+          path: |
+            android/ffmpeg-kit-android-lib/build/reports/androidTests/
+            android/ffmpeg-kit-android-lib/build/outputs/androidTest-results/
           if-no-files-found: ignore
