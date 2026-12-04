@@ -41,8 +41,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -77,7 +77,7 @@ jobs:
           script: cd android && ./gradlew --no-daemon :ffmpeg-kit-android-lib:connectedDebugAndroidTest
       - name: test reports and logcat
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-test-reports
           path: |
