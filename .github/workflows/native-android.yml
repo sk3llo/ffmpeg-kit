@@ -9,9 +9,8 @@ on:
       - '.github/workflows/native-android.yml'
       - 'android/**'
       - '!android/README.md'
-      - 'tools/android/**'
-      - 'scripts/android/**'
-      - 'scripts/function-android.sh'
+      - 'scripts/**'
+      - 'tools/**'
       - 'android.sh'
   workflow_dispatch:
 
