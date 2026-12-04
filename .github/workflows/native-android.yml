@@ -1,9 +1,20 @@
 name: native android
 
-# Pull requests that touch the Android library: builds the min variant (FFmpeg with no external
-# libraries) for x86_64 only, then runs the library's instrumented tests (CallbackErrorTest) on an
-# x86_64 emulator. A full release build of every variant and ABI stays local.
+# Pull requests and pushes to ffmpeg-9.1 that touch the Android build: builds the min variant (FFmpeg
+# with no external libraries) for x86_64 only, then runs the library's instrumented tests
+# (CallbackErrorTest) on an x86_64 emulator. A full release build of every variant and ABI stays local.
 on:
+  # Also saves the Gradle cache for pull requests into ffmpeg-9.1, which can't restore each other's.
+  push:
+    branches:
+      - ffmpeg-9.1
+    paths:
+      - '.github/workflows/native-android.yml'
+      - 'android/**'
+      - '!android/README.md'
+      - 'scripts/**'
+      - 'tools/**'
+      - 'android.sh'
   pull_request:
     paths:
       - '.github/workflows/native-android.yml'
@@ -35,7 +46,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          # Gradle's own downloads come from Maven Central, which answers a busy runner with 429.
           cache: gradle
       - name: prerequisites
         run: |
