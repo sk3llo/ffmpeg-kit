@@ -69,6 +69,9 @@ static std::atomic<long> pipeIndexGenerator(1);
 static int sessionHistorySize;
 static std::map<long, std::shared_ptr<ffmpegkit::Session>> sessionHistoryMap;
 static std::list<std::shared_ptr<ffmpegkit::Session>> sessionHistoryList;
+/* Sessions the C API created and its caller still holds; getSession also finds them once the
+ * history has dropped them, so they still run, get their logs and statistics, and complete. */
+static std::map<long, std::shared_ptr<ffmpegkit::Session>> retainedSessionMap;
 static std::recursive_mutex sessionMutex;
 
 #define SESSION_MAP_SIZE 1000
@@ -1497,9 +1500,24 @@ std::shared_ptr<ffmpegkit::Session> ffmpegkit::FFmpegKitConfig::getSession(const
     auto session = sessionHistoryMap.find(sessionId);
     if (session != sessionHistoryMap.end()) {
         return session->second;
-    } else {
-        return nullptr;
     }
+    auto retained = retainedSessionMap.find(sessionId);
+    if (retained != retainedSessionMap.end()) {
+        return retained->second;
+    }
+    return nullptr;
+}
+
+void ffmpegkit::FFmpegKitConfig::retainSession(const std::shared_ptr<ffmpegkit::Session> session) {
+    std::unique_lock<std::recursive_mutex> lock(sessionMutex, std::defer_lock);
+    lock.lock();
+    retainedSessionMap[session->getSessionId()] = session;
+}
+
+void ffmpegkit::FFmpegKitConfig::releaseSession(const long sessionId) {
+    std::unique_lock<std::recursive_mutex> lock(sessionMutex, std::defer_lock);
+    lock.lock();
+    retainedSessionMap.erase(sessionId);
 }
 
 std::shared_ptr<ffmpegkit::Session> ffmpegkit::FFmpegKitConfig::getLastSession() {
