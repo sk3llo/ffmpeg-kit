@@ -97,14 +97,16 @@ i386)
   ;;
 x86-64)
   TARGET_CPU="x86-64"
-  TARGET_ARCH="x86-64"
-  ASM_OPTIONS=" --disable-neon --disable-asm"
+  # FFmpeg's configure knows this arch only as x86_64. Given x86-64 it warns
+  # "unknown architecture" and compiles none of its x86 code.
+  TARGET_ARCH="x86_64"
+  ASM_OPTIONS=" --disable-neon --enable-asm"
   BITCODE_FLAGS=""
   ;;
 x86-64-mac-catalyst)
   TARGET_CPU="x86-64"
-  TARGET_ARCH="x86-64"
-  ASM_OPTIONS=" --disable-neon --disable-asm"
+  TARGET_ARCH="x86_64"
+  ASM_OPTIONS=" --disable-neon --enable-asm"
   BITCODE_FLAGS="-fembed-bitcode -Wc,-fembed-bitcode"
   ;;
 esac
@@ -196,13 +198,9 @@ for library in {0..61}; do
       CONFIGURE_POSTFIX+=" --enable-libaom"
       ;;
     libass)
-      if [ "$ARCH" = "x86-64" ] && [ "${FFMPEG_KIT_BUILD_TYPE}" = "macos" ]; then
-        echo "INFO: Skipping libass for x86_64 architecture."
-      else
-        FFMPEG_CFLAGS+=" $(pkg-config --cflags libass 2>>"${BASEDIR}"/build.log)"
-        FFMPEG_LDFLAGS+=" $(pkg-config --libs --static libass 2>>"${BASEDIR}"/build.log)"
-        CONFIGURE_POSTFIX+=" --enable-libass"
-      fi
+      FFMPEG_CFLAGS+=" $(pkg-config --cflags libass 2>>"${BASEDIR}"/build.log)"
+      FFMPEG_LDFLAGS+=" $(pkg-config --libs --static libass 2>>"${BASEDIR}"/build.log)"
+      CONFIGURE_POSTFIX+=" --enable-libass"
       ;;
     libilbc)
       FFMPEG_CFLAGS+=" $(pkg-config --cflags libilbc 2>>"${BASEDIR}"/build.log)"
@@ -235,13 +233,9 @@ for library in {0..61}; do
       CONFIGURE_POSTFIX+=" --enable-libwebp"
       ;;
     libxml2)
-      if [ "$ARCH" = "x86-64" ] && [  "${FFMPEG_KIT_BUILD_TYPE}" = "macos" ]; then
-        echo "INFO: Skipping libxml2 for x86_64 architecture."
-      else
-        FFMPEG_CFLAGS+=" $(pkg-config --cflags libxml-2.0 2>>"${BASEDIR}"/build.log)"
-        FFMPEG_LDFLAGS+=" $(pkg-config --libs --static libxml-2.0 2>>"${BASEDIR}"/build.log)"
-        CONFIGURE_POSTFIX+=" --enable-libxml2"
-      fi
+      FFMPEG_CFLAGS+=" $(pkg-config --cflags libxml-2.0 2>>"${BASEDIR}"/build.log)"
+      FFMPEG_LDFLAGS+=" $(pkg-config --libs --static libxml-2.0 2>>"${BASEDIR}"/build.log)"
+      CONFIGURE_POSTFIX+=" --enable-libxml2"
       ;;
     opencore-amr)
       FFMPEG_CFLAGS+=" $(pkg-config --cflags opencore-amrnb 2>>"${BASEDIR}"/build.log)"
@@ -303,13 +297,9 @@ for library in {0..61}; do
       CONFIGURE_POSTFIX+=" --enable-libspeex"
       ;;
     srt)
-      if [ "$ARCH" = "x86-64" ] && [  "${FFMPEG_KIT_BUILD_TYPE}" = "macos" ]; then
-        echo "INFO: Skipping srt for x86_64 architecture."
-      else
       FFMPEG_CFLAGS+=" $(pkg-config --cflags srt 2>>"${BASEDIR}"/build.log)"
       FFMPEG_LDFLAGS+=" $(pkg-config --libs --static srt 2>>"${BASEDIR}"/build.log)"
       CONFIGURE_POSTFIX+=" --enable-libsrt"
-      fi
       ;;
     tesseract)
       FFMPEG_CFLAGS+=" $(pkg-config --cflags tesseract 2>>"${BASEDIR}"/build.log)"
@@ -319,13 +309,9 @@ for library in {0..61}; do
       CONFIGURE_POSTFIX+=" --enable-libtesseract"
       ;;
     twolame)
-      if [ "$ARCH" = "x86-64" ] && [  "${FFMPEG_KIT_BUILD_TYPE}" = "macos" ]; then
-        echo "INFO: Skipping twolame for x86_64 architecture."
-      else
-        FFMPEG_CFLAGS+=" $(pkg-config --cflags twolame 2>>"${BASEDIR}"/build.log)"
-        FFMPEG_LDFLAGS+=" $(pkg-config --libs --static twolame 2>>"${BASEDIR}"/build.log)"
-        CONFIGURE_POSTFIX+=" --enable-libtwolame"
-      fi
+      FFMPEG_CFLAGS+=" $(pkg-config --cflags twolame 2>>"${BASEDIR}"/build.log)"
+      FFMPEG_LDFLAGS+=" $(pkg-config --libs --static twolame 2>>"${BASEDIR}"/build.log)"
+      CONFIGURE_POSTFIX+=" --enable-libtwolame"
       ;;
     vo-amrwbenc)
       FFMPEG_CFLAGS+=" $(pkg-config --cflags vo-amrwbenc 2>>"${BASEDIR}"/build.log)"
@@ -338,13 +324,9 @@ for library in {0..61}; do
       CONFIGURE_POSTFIX+=" --enable-libx264"
       ;;
     x265)
-      if [ "$ARCH" = "x86-64" ]; then
-        echo "INFO: Skipping libx265 for x86_64 architecture."
-      else
-        FFMPEG_CFLAGS+=" $(pkg-config --cflags x265 2>>"${BASEDIR}"/build.log)"
-        FFMPEG_LDFLAGS+=" $(pkg-config --libs --static x265 2>>"${BASEDIR}"/build.log)"
-        CONFIGURE_POSTFIX+=" --enable-libx265"
-      fi
+      FFMPEG_CFLAGS+=" $(pkg-config --cflags x265 2>>"${BASEDIR}"/build.log)"
+      FFMPEG_LDFLAGS+=" $(pkg-config --libs --static x265 2>>"${BASEDIR}"/build.log)"
+      CONFIGURE_POSTFIX+=" --enable-libx265"
       ;;
     xvidcore)
       FFMPEG_CFLAGS+=" $(pkg-config --cflags xvidcore 2>>"${BASEDIR}"/build.log)"
@@ -411,7 +393,7 @@ for library in {0..61}; do
         CONFIGURE_POSTFIX+=" --enable-opencl"
         ;;
       *-opengl)
-        CONFIGURE_POSTFIX+=" --enable-opengl"
+        # FFmpeg 9.0 removed the OpenGL output device and its configure option.
         ;;
       *-videotoolbox)
         CONFIGURE_POSTFIX+=" --enable-videotoolbox"
@@ -446,8 +428,6 @@ for library in {0..61}; do
       CONFIGURE_POSTFIX+=" --disable-iconv"
     elif [[ ${library} -eq ${LIBRARY_APPLE_OPENCL} ]]; then
       CONFIGURE_POSTFIX+=" --disable-opencl"
-    elif [[ ${library} -eq ${LIBRARY_APPLE_OPENGL} ]]; then
-      CONFIGURE_POSTFIX+=" --disable-opengl"
     elif [[ ${library} -eq ${LIBRARY_APPLE_VIDEOTOOLBOX} ]]; then
       CONFIGURE_POSTFIX+=" --disable-videotoolbox"
     elif [[ ${library} -eq ${LIBRARY_SYSTEM_ZLIB} ]]; then
@@ -487,8 +467,10 @@ else
 fi
 
 # SET DEBUG OPTIONS
+# Release builds install unstripped, so dsymutil can read the libraries; they are stripped
+# after their dSYMs are written (create_dsym_and_strip, below).
 if [[ -z ${FFMPEG_KIT_DEBUG} ]]; then
-  DEBUG_OPTIONS="--disable-debug"
+  DEBUG_OPTIONS="--disable-debug --disable-stripping"
 else
   DEBUG_OPTIONS="--enable-debug --disable-stripping"
 fi
@@ -498,7 +480,8 @@ ARCH_CFLAGS=$(get_arch_specific_cflags)
 APP_CFLAGS=$(get_app_specific_cflags ${LIB_NAME})
 COMMON_CFLAGS=$(get_common_cflags)
 if [[ -z ${FFMPEG_KIT_DEBUG} ]]; then
-  OPTIMIZATION_CFLAGS="$(get_size_optimization_cflags ${LIB_NAME})"
+  # Line tables are what a symbolicated crash report needs; they don't change the code.
+  OPTIMIZATION_CFLAGS="$(get_size_optimization_cflags ${LIB_NAME}) -gline-tables-only"
 else
   OPTIMIZATION_CFLAGS="${FFMPEG_KIT_DEBUG}"
 fi
@@ -514,6 +497,9 @@ else
 fi
 LINKED_LIBRARIES=$(get_common_linked_libraries)
 COMMON_LDFLAGS=$(get_common_ldflags)
+
+# tools/patch/ffmpeg/apple-tls-trust.patch checks TLS peers with the system trust store
+FFMPEG_LDFLAGS+=" -framework CoreFoundation -framework Security"
 
 # UPDATE BUILD FLAGS
 export CFLAGS="${ARCH_CFLAGS} ${APP_CFLAGS} ${COMMON_CFLAGS} ${OPTIMIZATION_CFLAGS} ${MIN_VERSION_CFLAGS}${FFMPEG_CFLAGS} ${COMMON_INCLUDES}"
@@ -550,7 +536,12 @@ else
 fi
 
 # 3. Use thread local log levels
-${SED_INLINE} 's/static int av_log_level/__thread int av_log_level/g' "${BASEDIR}"/src/${LIB_NAME}/libavutil/log.c 1>>"${BASEDIR}"/build.log 2>&1 || return 1
+${SED_INLINE} 's/static atomic_int av_log_level/__thread atomic_int av_log_level/g' "${BASEDIR}"/src/${LIB_NAME}/libavutil/log.c 1>>"${BASEDIR}"/build.log 2>&1 || return 1
+
+# 4. Check TLS peer certificates against Apple's trust store (OpenSSL and GnuTLS backends)
+git checkout libavformat/tls_openssl.c libavformat/tls_gnutls.c 1>>"${BASEDIR}"/build.log 2>&1
+rm -f libavformat/tls_apple.h
+git apply "${BASEDIR}"/tools/patch/ffmpeg/apple-tls-trust.patch 1>>"${BASEDIR}"/build.log 2>&1 || return 1
 
 ###################################################################
 
@@ -696,6 +687,16 @@ ${SED_INLINE} "s|\$(LD_PATH)lib%|-F ${FFMPEG_LIBRARY_PATH}/framework|g" ${BASEDI
 build_ffmpeg
 install_ffmpeg
 
+if [[ -z ${FFMPEG_KIT_DEBUG} ]]; then
+  for FFMPEG_LIB_FILE in "${FFMPEG_LIBRARY_PATH}"/lib/lib*.dylib; do
+    [[ -L "${FFMPEG_LIB_FILE}" ]] && continue
+    create_dsym_and_strip "${FFMPEG_LIB_FILE}" "${FFMPEG_LIBRARY_PATH}/dsym" || {
+      echo -e "failed\n\nSee build.log for details\n"
+      exit 1
+    }
+  done
+fi
+
 # MANUALLY ADD REQUIRED HEADERS
 mkdir -p "${FFMPEG_LIBRARY_PATH}"/include/libavutil/x86 1>>"${BASEDIR}"/build.log 2>&1
 mkdir -p "${FFMPEG_LIBRARY_PATH}"/include/libavutil/arm 1>>"${BASEDIR}"/build.log 2>&1
@@ -713,18 +714,12 @@ overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/attributes_internal.h "${FFMPEG
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/bprint.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/bprint.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/getenv_utf8.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/getenv_utf8.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/internal.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/internal.h 1>>"${BASEDIR}"/build.log 2>&1
-overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/libm.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/libm.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/reverse.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/reverse.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/thread.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/thread.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/timer.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/timer.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/x86/asm.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/x86/asm.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/x86/timer.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/x86/timer.h 1>>"${BASEDIR}"/build.log 2>&1
-overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/arm/timer.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/arm/timer.h 1>>"${BASEDIR}"/build.log 2>&1
 overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/aarch64/timer.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/aarch64/timer.h 1>>"${BASEDIR}"/build.log 2>&1
-# libavutil/x86/emms.h was removed in FFmpeg 8.1; copy only if present.
-if [ -f "${BASEDIR}/src/ffmpeg/libavutil/x86/emms.h" ]; then
-  overwrite_file "${BASEDIR}"/src/ffmpeg/libavutil/x86/emms.h "${FFMPEG_LIBRARY_PATH}"/include/libavutil/x86/emms.h 1>>"${BASEDIR}"/build.log 2>&1
-fi
 
 if [ $? -eq 0 ]; then
   echo "ok"

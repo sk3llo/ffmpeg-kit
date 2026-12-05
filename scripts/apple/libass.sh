@@ -3,13 +3,13 @@
 # SET BUILD OPTIONS
 ASM_OPTIONS="--enable-asm"
 case ${ARCH} in
-arm* | x86-64 | x86-64-mac-catalyst)
+arm*)
   ASM_OPTIONS="--disable-asm"
   ;;
 esac
 
 # ALWAYS CLEAN THE PREVIOUS BUILD
-sudo make distclean 2>/dev/null 1>/dev/null
+make distclean 2>/dev/null 1>/dev/null
 
 # REGENERATE BUILD FILES IF NECESSARY OR REQUESTED
 if [[ ! -f "${BASEDIR}"/src/"${LIB_NAME}"/configure ]] || [[ ${RECONF_libass} -eq 1 ]]; then

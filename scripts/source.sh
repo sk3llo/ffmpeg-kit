@@ -4,6 +4,9 @@
 # 1. library name
 # 2. source type 1/2/3
 #
+# SOURCE_TYPE is TAG, COMMIT or TARBALL. For TARBALL, SOURCE_REPO_URL is the
+# release tarball and SOURCE_ID its sha256; the download is refused on a mismatch.
+#
 get_library_source() {
   case $1 in
   config)
@@ -13,72 +16,72 @@ get_library_source() {
     ;;
   chromaprint)
     SOURCE_REPO_URL="https://github.com/arthenica/chromaprint"
-    SOURCE_ID="v1.5.1"
+    SOURCE_ID="v1.6.2"
     SOURCE_TYPE="TAG"
     ;;
   cpu-features)
     SOURCE_REPO_URL="https://github.com/arthenica/cpu_features"
-    SOURCE_ID="v0.8.0"
+    SOURCE_ID="v0.11.0"
     SOURCE_TYPE="TAG"
     ;;
   dav1d)
-    SOURCE_REPO_URL="https://github.com/arthenica/dav1d"
-    SOURCE_ID="1.2.1"
+    SOURCE_REPO_URL="https://code.videolan.org/videolan/dav1d.git"
+    SOURCE_ID="1.5.5"
     SOURCE_TYPE="TAG"
     ;;
   expat)
     SOURCE_REPO_URL="https://github.com/arthenica/libexpat"
-    SOURCE_ID="R_2_5_0"
+    SOURCE_ID="R_2_10_0"
     SOURCE_TYPE="TAG"
     ;;
   ffmpeg)
-    SOURCE_REPO_URL="https://github.com/arthenica/FFmpeg"
-    SOURCE_ID="n8.1.2"
+    SOURCE_REPO_URL="https://github.com/FFmpeg/FFmpeg"
+    SOURCE_ID="n9.1"
     SOURCE_TYPE="TAG"
     ;;
   fontconfig)
-    SOURCE_REPO_URL="https://github.com/arthenica/fontconfig"
-    SOURCE_ID="2.17.1"
-    SOURCE_TYPE="TAG"
+    SOURCE_REPO_URL="https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.4/fontconfig-2.18.4.tar.xz"
+    SOURCE_ID="95013637eff5f81d4871dd16cd098c273264c16d0f9f0b27cc43b81b2794bee3"
+    SOURCE_TYPE="TARBALL"
     ;;
   freetype)
     SOURCE_REPO_URL="https://github.com/arthenica/freetype2"
-    SOURCE_ID="VER-2-13-3"
+    SOURCE_ID="VER-2-15-0"
     SOURCE_TYPE="TAG"
     ;;
   fribidi)
     SOURCE_REPO_URL="https://github.com/arthenica/fribidi"
-    SOURCE_ID="v1.0.13"
+    SOURCE_ID="v1.0.18"
     SOURCE_TYPE="TAG"
     ;;
   giflib)
     SOURCE_REPO_URL="https://github.com/arthenica/giflib"
-    SOURCE_ID="5.2.1"
+    SOURCE_ID="6.1.3"
     SOURCE_TYPE="TAG"
     ;;
   gmp)
     SOURCE_REPO_URL="https://github.com/arthenica/gmp"
-    SOURCE_ID="v6.2.1"
+    SOURCE_ID="v6.3.0"
     SOURCE_TYPE="TAG"
     ;;
   gnutls)
-    SOURCE_REPO_URL="https://github.com/arthenica/gnutls"
-    SOURCE_ID="3.8.9"
-    SOURCE_TYPE="TAG"
+    SOURCE_REPO_URL="https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz"
+    SOURCE_ID="7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a"
+    SOURCE_TYPE="TARBALL"
     ;;
   harfbuzz)
-    SOURCE_REPO_URL="https://github.com/arthenica/harfbuzz"
-    SOURCE_ID="11.3.3"
+    SOURCE_REPO_URL="https://github.com/harfbuzz/harfbuzz"
+    SOURCE_ID="15.2.0"
     SOURCE_TYPE="TAG"
     ;;
   jpeg)
     SOURCE_REPO_URL="https://github.com/arthenica/libjpeg-turbo"
-    SOURCE_ID="3.0.0"
+    SOURCE_ID="3.2.1"
     SOURCE_TYPE="TAG"
     ;;
   kvazaar)
     SOURCE_REPO_URL="https://github.com/arthenica/kvazaar"
-    SOURCE_ID="v2.2.0"
+    SOURCE_ID="v2.3.2"
     SOURCE_TYPE="TAG"
     ;;
   lame)
@@ -88,23 +91,23 @@ get_library_source() {
     ;;
   leptonica)
     SOURCE_REPO_URL="https://github.com/arthenica/leptonica"
-    SOURCE_ID="1.85.0"
+    SOURCE_ID="1.87.0"
     SOURCE_TYPE="TAG"
     ;;
   libaom)
     SOURCE_REPO_URL="https://github.com/arthenica/libaom"
-    SOURCE_ID="v3.6.1"
+    SOURCE_ID="v3.15.3"
     SOURCE_TYPE="TAG"
     ;;
   libass)
     SOURCE_REPO_URL="https://github.com/arthenica/libass"
-    SOURCE_ID="0.17.4"
+    SOURCE_ID="0.17.5"
     SOURCE_TYPE="TAG"
     ;;
   libiconv)
-    SOURCE_REPO_URL="https://github.com/arthenica/libiconv"
-    SOURCE_ID="v1.18"
-    SOURCE_TYPE="TAG"
+    SOURCE_REPO_URL="https://ftp.gnu.org/gnu/libiconv/libiconv-1.19.1.tar.gz"
+    SOURCE_ID="9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab"
+    SOURCE_TYPE="TARBALL"
     ;;
   libilbc)
     SOURCE_REPO_URL="https://github.com/arthenica/libilbc"
@@ -113,12 +116,12 @@ get_library_source() {
     ;;
   libogg)
     SOURCE_REPO_URL="https://github.com/arthenica/ogg"
-    SOURCE_ID="v1.3.5"
+    SOURCE_ID="v1.3.6"
     SOURCE_TYPE="TAG"
     ;;
   libpng)
     SOURCE_REPO_URL="https://github.com/arthenica/libpng"
-    SOURCE_ID="v1.6.40"
+    SOURCE_ID="v1.6.59"
     SOURCE_TYPE="TAG"
     ;;
   libsamplerate)
@@ -131,9 +134,14 @@ get_library_source() {
     SOURCE_ID="1.2.0"
     SOURCE_TYPE="TAG"
     ;;
+  libtasn1)
+    SOURCE_REPO_URL="https://ftp.gnu.org/gnu/libtasn1/libtasn1-4.21.0.tar.gz"
+    SOURCE_ID="1d8a444a223cc5464240777346e125de51d8e6abf0b8bac742ac84609167dc87"
+    SOURCE_TYPE="TARBALL"
+    ;;
   libtheora)
     SOURCE_REPO_URL="https://github.com/arthenica/theora"
-    SOURCE_ID="v1.1.1"
+    SOURCE_ID="v1.2.0"
     SOURCE_TYPE="TAG"
     ;;
   libuuid)
@@ -143,7 +151,7 @@ get_library_source() {
     ;;
   libvidstab)
     SOURCE_REPO_URL="https://github.com/arthenica/vid.stab"
-    SOURCE_ID="v1.1.1"
+    SOURCE_ID="v1.1.2"
     SOURCE_TYPE="TAG"
     ;;
   libvorbis)
@@ -153,23 +161,23 @@ get_library_source() {
     ;;
   libvpx)
     SOURCE_REPO_URL="https://github.com/arthenica/libvpx"
-    SOURCE_ID="v1.13.0"
+    SOURCE_ID="v1.17.0"
     SOURCE_TYPE="TAG"
     ;;
   libwebp)
     SOURCE_REPO_URL="https://github.com/arthenica/libwebp"
-    SOURCE_ID="v1.3.1"
+    SOURCE_ID="v1.6.0"
     SOURCE_TYPE="TAG"
     ;;
   libxml2)
     SOURCE_REPO_URL="https://github.com/arthenica/libxml2"
-    SOURCE_ID="v2.14.5"
+    SOURCE_ID="v2.15.4"
     SOURCE_TYPE="TAG"
     ;;
   nettle)
-    SOURCE_REPO_URL="https://github.com/arthenica/nettle"
-    SOURCE_ID="nettle_3.10.2_release_20250626"
-    SOURCE_TYPE="TAG"
+    SOURCE_REPO_URL="https://ftp.gnu.org/gnu/nettle/nettle-3.10.2.tar.gz"
+    SOURCE_ID="fe9ff51cb1f2abb5e65a6b8c10a92da0ab5ab6eaf26e7fc2b675c45f1fb519b5"
+    SOURCE_TYPE="TARBALL"
     ;;
   opencore-amr)
     SOURCE_REPO_URL="https://github.com/arthenica/opencore-amr"
@@ -178,22 +186,22 @@ get_library_source() {
     ;;
   openh264)
     SOURCE_REPO_URL="https://github.com/arthenica/openh264"
-    SOURCE_ID="v2.3.1"
+    SOURCE_ID="v2.7.0"
     SOURCE_TYPE="TAG"
     ;;
   openssl)
     SOURCE_REPO_URL="https://github.com/arthenica/openssl"
-    SOURCE_ID="openssl-3.1.1"
+    SOURCE_ID="openssl-3.5.9"
     SOURCE_TYPE="TAG"
     ;;
   opus)
     SOURCE_REPO_URL="https://github.com/arthenica/opus"
-    SOURCE_ID="v1.4"
+    SOURCE_ID="v1.6.1"
     SOURCE_TYPE="TAG"
     ;;
   rubberband)
     SOURCE_REPO_URL="https://github.com/arthenica/rubberband"
-    SOURCE_ID="v1.8.2"
+    SOURCE_ID="v4.0.0"
     SOURCE_TYPE="TAG"
     ;;
   sdl)
@@ -208,7 +216,7 @@ get_library_source() {
     ;;
   snappy)
     SOURCE_REPO_URL="https://github.com/arthenica/snappy"
-    SOURCE_ID="1.1.9"
+    SOURCE_ID="1.3.1"
     SOURCE_TYPE="TAG"
     ;;
   soxr)
@@ -223,17 +231,17 @@ get_library_source() {
     ;;
   srt)
     SOURCE_REPO_URL="https://github.com/arthenica/srt"
-    SOURCE_ID="v1.5.4"
+    SOURCE_ID="v1.5.7"
     SOURCE_TYPE="TAG"
     ;;
   tesseract)
     SOURCE_REPO_URL="https://github.com/arthenica/tesseract"
-    SOURCE_ID="5.3.2"
+    SOURCE_ID="5.5.4"
     SOURCE_TYPE="TAG"
     ;;
   tiff)
     SOURCE_REPO_URL="https://github.com/arthenica/libtiff"
-    SOURCE_ID="v4.1.0"
+    SOURCE_ID="v4.7.2"
     SOURCE_TYPE="TAG"
     ;;
   twolame)
@@ -248,12 +256,12 @@ get_library_source() {
     ;;
   x264)
     SOURCE_REPO_URL="https://github.com/arthenica/x264"
-    SOURCE_ID="eaa68fad9e5d201d42fde51665f2d137ae96baf0"
+    SOURCE_ID="b35605ace3ddf7c1a5d67a2eb553f034aef41d55"
     SOURCE_TYPE="COMMIT"
     ;;
   x265)
     SOURCE_REPO_URL="https://github.com/arthenica/x265"
-    SOURCE_ID="3.4"
+    SOURCE_ID="4.2"
     SOURCE_TYPE="TAG"
     ;;
   xvidcore)
@@ -263,7 +271,7 @@ get_library_source() {
     ;;
   zimg)
     SOURCE_REPO_URL="https://github.com/arthenica/zimg"
-    SOURCE_ID="release-3.0.5"
+    SOURCE_ID="release-3.0.6"
     SOURCE_TYPE="TAG"
     ;;
   esac

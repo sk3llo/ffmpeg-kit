@@ -492,10 +492,9 @@ c = '$CC'
 cpp = '$CXX'
 ar = '$AR'
 strip = '$STRIP'
-pkgconfig = 'pkg-config'
+pkg-config = 'pkg-config'
 
 [properties]
-sys_root = '$ANDROID_SYSROOT'
 has_function_printf = true
 
 [host_machine]
@@ -545,7 +544,7 @@ cachedir=\${localstatedir}/cache/\${PACKAGE}
 Name: Fontconfig
 Description: Font configuration and customization library
 Version: ${FONTCONFIG_VERSION}
-Requires:  freetype2 >= 21.0.15, uuid, expat >= 2.2.0, libiconv
+Requires:  freetype2 >= 21.0.15, expat >= 2.2.0, libiconv
 Requires.private:
 Libs: -L\${libdir} -lfontconfig
 Libs.private:
@@ -628,7 +627,7 @@ Version: ${GNUTLS_VERSION}
 Requires: nettle, hogweed, zlib
 Cflags: -I\${includedir}
 Libs: -L\${libdir} -lgnutls
-Libs.private: -lgmp
+Libs.private: -ltasn1 -lgmp
 EOF
 }
 

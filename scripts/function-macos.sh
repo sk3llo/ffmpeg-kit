@@ -37,7 +37,7 @@ When compilation ends, libraries are created under the prebuilt folder.\n"
   echo -e "  --enable-macos-libiconv\tbuild with built-in libiconv [no]"
   echo -e "  --enable-macos-coreimage\tbuild with built-in Apple CoreImage support [no]"
   echo -e "  --enable-macos-opencl\t\tbuild with built-in OpenCL [no]"
-  echo -e "  --enable-macos-opengl\t\tbuild with built-in OpenGL [no]"
+  echo -e "  --enable-macos-opengl\t\tno effect: FFmpeg 9.0 removed its OpenGL output device [no]"
 
   display_help_common_libraries
   display_help_gpl_libraries
@@ -50,10 +50,11 @@ When compilation ends, libraries are created under the prebuilt folder.\n"
 }
 
 enable_main_build() {
-  if [[ $(compare_versions "$DETECTED_MACOS_SDK_VERSION" "10.15") -le 0 ]]; then
+  # Current SDKs' libc++ supports macOS 11.0 and later; it rejects older targets.
+  if [[ $(compare_versions "$DETECTED_MACOS_SDK_VERSION" "11.0") -le 0 ]]; then
     export MACOS_MIN_VERSION=$DETECTED_MACOS_SDK_VERSION
   else
-    export MACOS_MIN_VERSION=10.15
+    export MACOS_MIN_VERSION=11.0
   fi
 }
 
@@ -175,7 +176,7 @@ get_app_specific_cflags() {
   soxr | snappy)
     APP_FLAGS="-std=gnu99 -Wno-unused-function -DPIC"
     ;;
-  openh264 | x265)
+  libvpx | openh264 | x265)
     APP_FLAGS="-Wno-unused-function"
     ;;
   *)

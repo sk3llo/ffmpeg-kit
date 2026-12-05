@@ -61,7 +61,7 @@ while [ ${#enabled_library_list[@]} -gt $completed ]; do
     let run=0
     case $library in
     fontconfig)
-      if [[ $OK_libuuid -eq 1 ]] && [[ $OK_expat -eq 1 ]] && [[ $OK_libiconv -eq 1 ]] && [[ $OK_freetype -eq 1 ]]; then
+      if [[ $OK_expat -eq 1 ]] && [[ $OK_libiconv -eq 1 ]] && [[ $OK_freetype -eq 1 ]]; then
         run=1
       fi
       ;;
@@ -80,18 +80,13 @@ while [ ${#enabled_library_list[@]} -gt $completed ]; do
         run=1
       fi
       ;;
-    lame)
-      if [[ $OK_libiconv -eq 1 ]]; then
-        run=1
-      fi
-      ;;
     leptonica)
       if [[ $OK_giflib -eq 1 ]] && [[ $OK_jpeg -eq 1 ]] && [[ $OK_libpng -eq 1 ]] && [[ $OK_tiff -eq 1 ]] && [[ $OK_libwebp -eq 1 ]]; then
         run=1
       fi
       ;;
     libass)
-      if [[ $OK_libuuid -eq 1 ]] && [[ $OK_expat -eq 1 ]] && [[ $OK_libiconv -eq 1 ]] && [[ $OK_freetype -eq 1 ]] && [[ $OK_fribidi -eq 1 ]] && [[ $OK_fontconfig -eq 1 ]] && [[ $OK_libpng -eq 1 ]] && [[ $OK_harfbuzz -eq 1 ]]; then
+      if [[ $OK_expat -eq 1 ]] && [[ $OK_libiconv -eq 1 ]] && [[ $OK_freetype -eq 1 ]] && [[ $OK_fribidi -eq 1 ]] && [[ $OK_fontconfig -eq 1 ]] && [[ $OK_libpng -eq 1 ]] && [[ $OK_harfbuzz -eq 1 ]]; then
         run=1
       fi
       ;;
@@ -131,7 +126,7 @@ while [ ${#enabled_library_list[@]} -gt $completed ]; do
       fi
       ;;
     rubberband)
-      if [[ $OK_libsndfile -eq 1 ]] && [[ $OK_libsamplerate -eq 1 ]]; then
+      if [[ $OK_libsamplerate -eq 1 ]]; then
         run=1
       fi
       ;;
@@ -147,11 +142,6 @@ while [ ${#enabled_library_list[@]} -gt $completed ]; do
       ;;
     tiff)
       if [[ $OK_jpeg -eq 1 ]]; then
-        run=1
-      fi
-      ;;
-    twolame)
-      if [[ $OK_libsndfile -eq 1 ]]; then
         run=1
       fi
       ;;

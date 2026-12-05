@@ -2,6 +2,11 @@
 
 source "${BASEDIR}"/scripts/source.sh
 
+# CMake 4 refuses to configure projects whose cmake_minimum_required predates
+# 3.5 (soxr, libjpeg-turbo and others still declare 2.8). This raises their
+# policy floor without editing the library sources.
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
+
 get_arch_name() {
   case $1 in
   0) echo "arm-v7a" ;; # android
@@ -482,6 +487,9 @@ get_meson_target_host_family() {
 
 get_meson_target_cpu_family() {
   case ${ARCH} in
+  arm64*)
+    echo "aarch64"
+    ;;
   arm*)
     echo "arm"
     ;;
@@ -1096,7 +1104,6 @@ set_library() {
     ENABLED_LIBRARIES[LIBRARY_FONTCONFIG]=$2
     ENABLED_LIBRARIES[LIBRARY_EXPAT]=$2
     set_virtual_library "libiconv" $2
-    set_virtual_library "libuuid" $2
     set_library "freetype" $2
     ;;
   freetype)
@@ -1126,7 +1133,6 @@ set_library() {
     ;;
   lame)
     ENABLED_LIBRARIES[LIBRARY_LAME]=$2
-    set_virtual_library "libiconv" $2
     ;;
   libaom)
     ENABLED_LIBRARIES[LIBRARY_LIBAOM]=$2
@@ -1134,7 +1140,6 @@ set_library() {
   libass)
     ENABLED_LIBRARIES[LIBRARY_LIBASS]=$2
     ENABLED_LIBRARIES[LIBRARY_EXPAT]=$2
-    set_virtual_library "libuuid" $2
     set_library "freetype" $2
     set_library "fribidi" $2
     set_library "fontconfig" $2
@@ -1155,9 +1160,6 @@ set_library() {
     ENABLED_LIBRARIES[LIBRARY_LIBTHEORA]=$2
     ENABLED_LIBRARIES[LIBRARY_LIBOGG]=$2
     set_library "libvorbis" $2
-    ;;
-  libuuid)
-    ENABLED_LIBRARIES[LIBRARY_LIBUUID]=$2
     ;;
   libvidstab)
     ENABLED_LIBRARIES[LIBRARY_LIBVIDSTAB]=$2
@@ -1194,7 +1196,6 @@ set_library() {
     ;;
   rubberband)
     ENABLED_LIBRARIES[LIBRARY_RUBBERBAND]=$2
-    ENABLED_LIBRARIES[LIBRARY_SNDFILE]=$2
     ENABLED_LIBRARIES[LIBRARY_LIBSAMPLERATE]=$2
     ;;
   sdl)
@@ -1229,7 +1230,6 @@ set_library() {
     ;;
   twolame)
     ENABLED_LIBRARIES[LIBRARY_TWOLAME]=$2
-    ENABLED_LIBRARIES[LIBRARY_SNDFILE]=$2
     ;;
   vo-amrwbenc)
     ENABLED_LIBRARIES[LIBRARY_VO_AMRWBENC]=$2
@@ -1246,7 +1246,7 @@ set_library() {
   zimg)
     ENABLED_LIBRARIES[LIBRARY_ZIMG]=$2
     ;;
-  expat | giflib | jpeg | leptonica | libogg | libsamplerate | libsndfile)
+  expat | giflib | jpeg | leptonica | libogg | libsamplerate | libsndfile | libuuid)
     # THESE LIBRARIES ARE NOT ENABLED DIRECTLY
     ;;
   nettle)
@@ -1786,10 +1786,12 @@ get_external_library_license_path() {
   19) echo "${BASEDIR}/src/$(get_library_name "$1")/$(get_library_name "$1")/LICENSE" ;;
   26) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYING.LGPL" ;;
   28 | 38) echo "${BASEDIR}/src/$(get_library_name "$1")/LICENSE.md " ;;
-  30) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYING.txt" ;;
-  43) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYRIGHT" ;;
+  30) echo "${BASEDIR}/src/$(get_library_name "$1")/LICENSE.txt" ;;
+  43) echo "${BASEDIR}/src/$(get_library_name "$1")/LICENSE.md" ;;
   46) echo "${BASEDIR}/src/$(get_library_name "$1")/leptonica-license.txt" ;;
-  4 | 10 | 13 | 17 | 21 | 27 | 31 | 32 | 36 | 40 | 49) echo "${BASEDIR}/src/$(get_library_name "$1")/LICENSE" ;;
+  4) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYING.LESSERv2" ;;
+  7) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYING.LIB" ;;
+  10 | 13 | 17 | 21 | 27 | 31 | 32 | 36 | 40 | 49) echo "${BASEDIR}/src/$(get_library_name "$1")/LICENSE" ;;
   *) echo "${BASEDIR}/src/$(get_library_name "$1")/COPYING" ;;
   esac
 }
@@ -2019,6 +2021,48 @@ clone_git_repository_with_tag() {
 }
 
 #
+# 1. <tarball url>
+# 2. <sha256 of the tarball>
+# 3. <local folder path>
+#
+download_tarball() {
+  local RC
+  local TARBALL
+
+  (mkdir -p "$3" 1>>"${BASEDIR}"/build.log 2>&1)
+
+  RC=$?
+
+  if [ ${RC} -ne 0 ]; then
+    echo -e "\nINFO: Failed to create local directory $3\n" 1>>"${BASEDIR}"/build.log 2>&1
+    rm -rf "$3" 1>>"${BASEDIR}"/build.log 2>&1
+    echo ${RC}
+    return
+  fi
+
+  TARBALL="$(dirname "$3")/.$(basename "$1")"
+
+  echo -e "INFO: Downloading $1 into local directory $3\n" 1>>"${BASEDIR}"/build.log 2>&1
+
+  (curl -fsSL -o "${TARBALL}" "$1" &&
+    echo "$2  ${TARBALL}" | shasum -a 256 -c - &&
+    tar -xf "${TARBALL}" -C "$3" --strip-components=1) 1>>"${BASEDIR}"/build.log 2>&1
+
+  RC=$?
+
+  rm -f "${TARBALL}" 1>>"${BASEDIR}"/build.log 2>&1
+
+  if [ ${RC} -ne 0 ]; then
+    echo -e "\nINFO: Failed to download, verify or unpack $1\n" 1>>"${BASEDIR}"/build.log 2>&1
+    rm -rf "$3" 1>>"${BASEDIR}"/build.log 2>&1
+    echo ${RC}
+    return
+  fi
+
+  echo ${RC}
+}
+
+#
 # 1. library index
 #
 is_gpl_licensed() {
@@ -2103,6 +2147,40 @@ download() {
 }
 
 #
+# GnuTLS 3.8.14 stopped shipping its own copy of libtasn1. This builds GNU Libtasn1 (src/libtasn1,
+# pinned in source.sh) into the gnutls prefix, as a static library beside libgnutls.a, and points
+# GnuTLS's configure at it. gnutls.pc must then list -ltasn1. Run from a gnutls build script.
+#
+# 1. sysroot
+#
+build_libtasn1_for_gnutls() {
+  local RC
+
+  RC=$(download_library_source "libtasn1")
+  [[ ${RC} -eq 0 ]] || return 1
+
+  (
+    cd "${BASEDIR}"/src/libtasn1 || exit 1
+    make distclean 2>/dev/null 1>/dev/null
+    ./configure \
+      --prefix="${LIB_INSTALL_PREFIX}" \
+      --with-pic \
+      --with-sysroot="$1" \
+      --enable-static \
+      --disable-shared \
+      --disable-fast-install \
+      --disable-doc \
+      --disable-valgrind-tests \
+      --host="${HOST}" &&
+      make -C lib -j"$(get_cpu_count)" &&
+      make -C lib install
+  ) || return 1
+
+  export LIBTASN1_CFLAGS="-I${LIB_INSTALL_PREFIX}/include"
+  export LIBTASN1_LIBS="-L${LIB_INSTALL_PREFIX}/lib -ltasn1"
+}
+
+#
 # 1. library name
 #
 download_library_source() {
@@ -2130,6 +2208,8 @@ download_library_source() {
 
   if [ "${SOURCE_TYPE}" == "TAG" ]; then
     DOWNLOAD_RC=$(clone_git_repository_with_tag "${SOURCE_REPO_URL}" "${SOURCE_ID}" "${LIB_LOCAL_PATH}")
+  elif [ "${SOURCE_TYPE}" == "TARBALL" ]; then
+    DOWNLOAD_RC=$(download_tarball "${SOURCE_REPO_URL}" "${SOURCE_ID}" "${LIB_LOCAL_PATH}")
   else
     DOWNLOAD_RC=$(clone_git_repository_with_commit_id "${SOURCE_REPO_URL}" "${LIB_LOCAL_PATH}" "${SOURCE_ID}")
   fi

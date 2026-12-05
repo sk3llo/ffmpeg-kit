@@ -69,6 +69,10 @@ esac
 make distclean 2>/dev/null 1>/dev/null
 
 rm -f "${BASEDIR}"/apple/src/libffmpegkit* 1>>"${BASEDIR}"/build.log 2>&1
+# fftools/ keeps its objects in its own folders, which the line above misses: a leftover from
+# another architecture or variant would otherwise be linked in place of a fresh one.
+rm -rf "${BASEDIR}"/apple/src/fftools/.libs "${BASEDIR}"/apple/src/fftools/*/.libs 1>>"${BASEDIR}"/build.log 2>&1
+rm -f "${BASEDIR}"/apple/src/fftools/libffmpegkit_la-* "${BASEDIR}"/apple/src/fftools/*/libffmpegkit_la-* 1>>"${BASEDIR}"/build.log 2>&1
 
 
 # ALWAYS REGENERATE BUILD FILES - NECESSARY TO APPLY THE WORKAROUNDS
@@ -115,8 +119,16 @@ fi
 make -j$(get_cpu_count) 1>>"${BASEDIR}"/build.log 2>&1
 
 make install 1>>"${BASEDIR}"/build.log 2>&1
+rc=$?
 
-if [ $? -eq 0 ]; then
+if [ $rc -eq 0 ] && [[ -z ${FFMPEG_KIT_DEBUG} ]]; then
+  for FFMPEG_KIT_LIB_FILE in "${FFMPEG_KIT_LIBRARY_PATH}"/lib/libffmpegkit*.dylib; do
+    [[ -L "${FFMPEG_KIT_LIB_FILE}" ]] && continue
+    create_dsym_and_strip "${FFMPEG_KIT_LIB_FILE}" "${FFMPEG_KIT_LIBRARY_PATH}/dsym" || rc=1
+  done
+fi
+
+if [ $rc -eq 0 ]; then
   echo "ok"
 else
   echo -e "failed\n\nSee build.log for details\n"

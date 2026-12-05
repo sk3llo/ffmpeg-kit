@@ -1,24 +1,20 @@
 #!/bin/bash
 
-# DISABLE ASM WORKAROUNDS BEFORE APPLYING THEM AGAIN
-git checkout ${BASEDIR}/src/${LIB_NAME}/aom_ports 1>>"${BASEDIR}"/build.log 2>&1
-
 # SET BUILD OPTIONS
 ASM_OPTIONS=""
 case ${ARCH} in
 arm*)
-  ASM_OPTIONS="-DCONFIG_RUNTIME_CPU_DETECT=0 -DARCH_ARM=1 -DENABLE_NEON=1 -DHAVE_NEON=1"
+  ASM_OPTIONS="-DARCH_ARM=1 -DENABLE_NEON=1 -DHAVE_NEON=1 -DENABLE_SVE=0 -DENABLE_SVE2=0"
   ;;
 i386)
   ASM_OPTIONS="-DARCH_X86=1 -DENABLE_SSE=0 -DHAVE_SSE=0 -DENABLE_SSE3=0 -DHAVE_SSE3=0"
   ;;
 x86-64*)
-  ASM_OPTIONS="-DARCH_X86_64=0 -DENABLE_SSE=0 -DENABLE_SSE2=0 -DENABLE_SSE3=0 -DENABLE_SSE4_1=0 -DENABLE_SSE4_2=0 -DENABLE_MMX=0"
-
-  # WORKAROUND TO DISABLE ASM
-  ${SED_INLINE} 's/define aom_clear_system_state() aom_reset_mmx_state()/define   aom_clear_system_state()/g' ${BASEDIR}/src/${LIB_NAME}/aom_ports/system_state.h
-  ${SED_INLINE} 's/ add_asm_library("aom_ports/#add_asm_library("aom_ports/g' ${BASEDIR}/src/${LIB_NAME}/aom_ports/aom_ports.cmake
-  ${SED_INLINE} 's/ target_sources(aom_ports/#target_sources(aom_ports/g' ${BASEDIR}/src/${LIB_NAME}/aom_ports/aom_ports.cmake
+  # libaom writes its x86 assembly as Mach-O only when CMAKE_SYSTEM_NAME is
+  # Darwin. For iOS it writes ELF objects, and libaom.a is cut off at the first.
+  if [[ ${FFMPEG_KIT_BUILD_TYPE} != "macos" ]]; then
+    ASM_OPTIONS="-DAOM_TARGET_CPU=generic"
+  fi
   ;;
 esac
 
@@ -46,6 +42,7 @@ cmake -Wno-dev \
   ${ASM_OPTIONS} \
   -DENABLE_TESTS=0 \
   -DENABLE_EXAMPLES=0 \
+  -DENABLE_APPS=0 \
   -DENABLE_TOOLS=0 \
   -DCONFIG_UNIT_TESTS=0 \
   -DCMAKE_SYSTEM_PROCESSOR="$(get_target_cpu)" \

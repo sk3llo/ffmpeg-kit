@@ -34,7 +34,7 @@
 extern "C" {
     #include "libavutil/ffversion.h"
     #include "libavutil/bprint.h"
-    #include "fftools_cmdutils.h"
+    #include "fftools/cmdutils.h"
 }
 #include "ArchDetect.h"
 #include "FFmpegKit.h"
@@ -120,6 +120,9 @@ static std::thread* callbackThreadPtr = nullptr;
 
 void* ffmpegKitInitialize();
 
+// The library's only static initializer that may call ffmpegKitInitialize(): it has
+// to run after the statics above exist. Run from another file's initializer, the
+// callback thread starts on unconstructed objects, which are then constructed under it.
 const void* _ffmpegKitConfigInitializer{ffmpegKitInitialize()};
 
 enum CallbackType {
@@ -356,6 +359,17 @@ extern "C" {
 
 void cancelSession(long sessionId) {
     std::atomic_store(&sessionMap[sessionId % SESSION_MAP_SIZE], (short)2);
+}
+
+/**
+ * Adds a cancel request for every running session. Idle slots, and sessions that
+ * start after this call, are left alone.
+ */
+void cancelAllSessions(void) {
+    for (int i = 0; i < SESSION_MAP_SIZE; i++) {
+        short running = 1;
+        sessionMap[i].compare_exchange_strong(running, (short)2);
+    }
 }
 
 int cancelRequested(long sessionId) {

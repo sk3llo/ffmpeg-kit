@@ -12,11 +12,11 @@
 # and the build-wide flags GPL_ENABLED (yes/no) and BUILD_FULL (1 when --full).
 #
 # DEPENDENCY MODEL: external libraries come from MSYS2 packages (pacman), NOT from
-# source. pkg-config (PKG_CONFIG_PATH=/mingw64/lib/pkgconfig, set by windows.sh)
+# source. pkg-config (PKG_CONFIG_PATH=${MSYSTEM_PREFIX}/lib/pkgconfig, set by windows.sh)
 # resolves them. Install the deps once with the pacman list in PUBLISHING-WINDOWS.md.
 #
-# This script builds FFmpeg 8.1.1 shared DLLs only. The FFmpegKit wrapper
-# (libffmpegkit) is built in a later step once FFmpeg compiles cleanly.
+# This script builds FFmpeg's shared DLLs, then the FFmpegKit wrapper (libffmpegkit)
+# unless SKIP_FFMPEGKIT_WRAPPER=1.
 
 set -e
 
@@ -39,7 +39,7 @@ echo "Building FFmpeg for ${FULL_ARCH:-$ARCH} (host=${HOST})..."
 # Variant-aware enable list. The enabled external-library set determines the
 # variant FFmpegKit's Packages::getPackageName() reports (windows/src/Packages.cpp).
 # Select with FFMPEGKIT_VARIANT (min|min-gpl|https|https-gpl|audio|video|full|
-# full-gpl); if unset it is derived from --full / --enable-gpl (back-compat:
+# full-gpl|converter-gpl); if unset it is derived from --full / --enable-gpl (back-compat:
 # nothing=min, --full=full, --full --enable-gpl=full-gpl). All libs below are
 # MSYS2 packages (see PUBLISHING-WINDOWS.md). NOTE: FFmpeg rejects --enable-gnutls
 # together with --enable-schannel, so gnutls-bearing variants (https*, full*) use
@@ -60,8 +60,20 @@ _SCHANNEL=" --enable-schannel"
 
 VARIANT="${FFMPEGKIT_VARIANT:-}"
 if [ -z "${VARIANT}" ]; then
+  # Only three shapes can be derived from the command line. GPL without --full
+  # matches both min-gpl and converter-gpl, and the output directory carries no
+  # variant (get_bundle_directory always returns "bundle-windows"), so a wrong
+  # guess would be packaged under the requested variant's name. build-all.sh
+  # always exports FFMPEGKIT_VARIANT.
   if [ -n "${BUILD_FULL}" ] && [ "${GPL_ENABLED}" == "yes" ]; then VARIANT="full-gpl"
   elif [ -n "${BUILD_FULL}" ]; then VARIANT="full"
+  elif [ "${GPL_ENABLED}" == "yes" ]; then
+    echo "ERROR: cannot derive the FFmpegKit variant from --enable-gpl alone." >&2
+    echo "       It is ambiguous between min-gpl and converter-gpl." >&2
+    echo "       Set FFMPEGKIT_VARIANT explicitly, e.g." >&2
+    echo "         FFMPEGKIT_VARIANT=converter-gpl ./windows.sh --enable-gpl" >&2
+    echo "       or use ./build-all.sh windows <variant>, which exports it for you." >&2
+    exit 1
   else VARIANT="min"; fi
 fi
 echo "FFmpegKit variant: ${VARIANT}"
@@ -75,6 +87,11 @@ case "${VARIANT}" in
   video)      FF_ENABLES+="${_SCHANNEL}${_VIDEO}" ;;
   full)       FF_ENABLES+="${_TLS}${_AUDIO}${_VIDEO}${_FULLEXTRA}" ;;
   full-gpl)   FF_ENABLES+="${_TLS}${_AUDIO}${_VIDEO}${_FULLEXTRA}${_GPL}" ;;
+  # converter-gpl (#166): spelled out, because the groups above would pull in Xvid,
+  # vid.stab, Rubber Band and the whole audio and video sets. --enable-version3
+  # makes it GPL-3.0-or-later, as the other platforms' builds are. SChannel is the
+  # TLS backend, as for min-gpl.
+  converter-gpl) FF_ENABLES+="${_SCHANNEL} --enable-gpl --enable-version3 --enable-libx264 --enable-libx265 --enable-libmp3lame --enable-libvorbis --enable-libopus --enable-libvpx --enable-libwebp --enable-libdav1d" ;;
   *) echo "ERROR: unknown FFMPEGKIT_VARIANT '${VARIANT}'." >&2; exit 1 ;;
 esac
 
@@ -84,6 +101,12 @@ esac
 mkdir -p "${BUILD_DIR}/ffmpeg-build"
 cd "${BUILD_DIR}/ffmpeg-build"
 
+# Thread-local log level, as the other platforms build it: each session, and the scheduler
+# threads ffmpeg_context.c copies its state to, keeps its own -loglevel.
+sed -i 's/static atomic_int av_log_level/__thread atomic_int av_log_level/' "${FFMPEG_SRC}/libavutil/log.c"
+
+# This build relies on configure's autodetection, unlike the other platforms' (--disable-autodetect).
+# FFmpeg 9.1 autodetects libcurl, and MSYS2's would add curl, OpenSSL and 13 more DLLs to every bundle.
 "${FFMPEG_SRC}/configure" \
   --prefix="${FFMPEG_PREFIX}" \
   --arch="${ARCH}" \
@@ -110,6 +133,7 @@ cd "${BUILD_DIR}/ffmpeg-build"
   --disable-manpages \
   --disable-podpages \
   --disable-txtpages \
+  --disable-libcurl \
   ${FF_ENABLES}
 
 make -j"$(nproc)"
