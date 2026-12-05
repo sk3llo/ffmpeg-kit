@@ -106,6 +106,10 @@ namespace ffmpegkit {
 
             static std::shared_ptr<ffmpegkit::Session> getSession(const long sessionId);
 
+            static void retainSession(const std::shared_ptr<ffmpegkit::Session> session);
+
+            static void releaseSession(const long sessionId);
+
             static std::shared_ptr<ffmpegkit::Session> getLastSession();
 
             static std::shared_ptr<ffmpegkit::Session> getLastCompletedSession();
