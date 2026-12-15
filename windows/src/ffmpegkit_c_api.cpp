@@ -241,6 +241,7 @@ extern "C" FFMPEGKIT_API char* ffmpegkit_create_ffmpeg_session(const char** argu
     return guard<char*>(nullptr, [&]() -> char* {
         auto args = to_arg_list(arguments, count);
         auto session = FFmpegSession::create(args, nullptr, nullptr, nullptr, LogRedirectionStrategyNeverPrintLogs);
+        FFmpegKitConfig::retainSession(session);
         return alloc_string(session_to_json(session));
     });
 }
@@ -249,6 +250,7 @@ extern "C" FFMPEGKIT_API char* ffmpegkit_create_ffprobe_session(const char** arg
     return guard<char*>(nullptr, [&]() -> char* {
         auto args = to_arg_list(arguments, count);
         auto session = FFprobeSession::create(args, nullptr, nullptr, LogRedirectionStrategyNeverPrintLogs);
+        FFmpegKitConfig::retainSession(session);
         return alloc_string(session_to_json(session));
     });
 }
@@ -257,6 +259,7 @@ extern "C" FFMPEGKIT_API char* ffmpegkit_create_media_information_session(const 
     return guard<char*>(nullptr, [&]() -> char* {
         auto args = to_arg_list(arguments, count);
         auto session = MediaInformationSession::create(args, nullptr, nullptr);
+        FFmpegKitConfig::retainSession(session);
         return alloc_string(session_to_json(session));
     });
 }
@@ -688,6 +691,13 @@ extern "C" FFMPEGKIT_API char* ffmpegkit_get_sessions_json() {
     return guard<char*>(nullptr, [&]() -> char* {
         auto sessions = FFmpegKitConfig::getSessions();
         return alloc_string(list_to_json_array<Session>(sessions, session_to_json));
+    });
+}
+
+// Sessions created here stay findable until the caller releases them (see retainSession).
+extern "C" FFMPEGKIT_API void ffmpegkit_release_session(long session_id) {
+    guard_void([&] {
+        FFmpegKitConfig::releaseSession(session_id);
     });
 }
 

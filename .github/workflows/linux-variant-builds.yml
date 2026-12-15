@@ -87,11 +87,16 @@ jobs:
             libx265-dev libxvidcore-dev libvidstab-dev \
             libfontconfig1-dev libfreetype6-dev libfribidi-dev libharfbuzz-dev \
             libgmp-dev libgnutls28-dev zlib1g-dev libbz2-dev \
-            libasound2-dev libv4l-dev libva-dev ocl-icd-opencl-dev
+            libasound2-dev libv4l-dev libva-dev ocl-icd-opencl-dev patchelf
 
       - name: build ${{ matrix.variant }}
         run: SUDO= ./build-all.sh linux ${{ matrix.variant }}
 
+      - name: bundle the distribution's libraries
+        run: |
+          tools/linux/bundle-libraries.sh prebuilt/bundle-linux/ffmpeg-kit/lib \
+            prebuilt/bundle-linux/ffmpeg-kit/LICENSES/bundled
+          cat prebuilt/bundle-linux/ffmpeg-kit/LICENSES/bundled/bundled-libraries.tsv || true
       - name: package bundle
         id: pack
         run: |
@@ -162,3 +167,33 @@ jobs:
       - name: ffmpeg-kit config log
         if: ${{ failure() }}
         run: '[[ -f ./linux/config.log ]] && tail -60 ./linux/config.log'
+
+  load:
+    name: load ${{ matrix.variant }} on ubuntu ${{ matrix.ubuntu }}
+    needs: [resolve, build]
+    runs-on: ubuntu-24.04
+    container: ubuntu:${{ matrix.ubuntu }}
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJson(needs.resolve.outputs.matrix).variant }}
+        ubuntu: ['22.04', '24.04']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ffmpeg-kit-linux-x86_64-${{ matrix.variant }}
+      # Only what a desktop running a Flutter app already has: GTK 3 and what it pulls in.
+      - name: a desktop with GTK 3
+        run: |
+          apt-get update
+          . /etc/os-release
+          gtk=libgtk-3-0; [ "$VERSION_ID" = 24.04 ] && gtk=libgtk-3-0t64
+          apt-get install -y --no-install-recommends "$gtk" python3
+      - name: every library resolves
+        run: |
+          mkdir -p /tmp/k && tar xzf ffmpeg-kit-linux-x86_64-*.tar.gz -C /tmp/k
+          missing=$(for f in /tmp/k/ffmpeg-kit/lib/*.so*; do [ -L "$f" ] || ldd "$f" | grep "not found" || true; done | sort -u)
+          [ -z "$missing" ] || { echo "$missing"; exit 1; }
+      - name: sessions run through the C API
+        run: python3 tools/linux/load_test.py /tmp/k/ffmpeg-kit/lib/libffmpegkit.so

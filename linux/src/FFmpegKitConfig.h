@@ -313,12 +313,24 @@ namespace ffmpegkit {
             static void setSessionHistorySize(const int sessionHistorySize);
 
             /**
-             * Returns the session specified with <code>sessionId</code> from the session history.
+             * Returns the session specified with <code>sessionId</code> from the session history, or
+             * a session kept with retainSession.
              *
              * @param sessionId session identifier
              * @return session specified with sessionId or nullptr if it is not found in the history
              */
             static std::shared_ptr<ffmpegkit::Session> getSession(const long sessionId);
+
+            /**
+             * Keeps <code>session</code> findable with getSession, and so running, logging and
+             * completing, after the session history drops it, until releaseSession is called.
+             */
+            static void retainSession(const std::shared_ptr<ffmpegkit::Session> session);
+
+            /**
+             * Stops keeping the session specified with <code>sessionId</code> outside the history.
+             */
+            static void releaseSession(const long sessionId);
 
             /**
              * Returns the last session created from the session history.
