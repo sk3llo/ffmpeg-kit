@@ -293,11 +293,11 @@ static void avutil_log_format_line(void *avcl, int level, const char *fmt, va_li
                                    avc->parent_log_context_offset);
             if (parent && *parent) {
                 av_bprintf(part+0, "[%s @ %p] ",
-                         (*parent)->item_name(parent), parent);
+                         (*parent)->item_name ? (*parent)->item_name(parent) : av_default_item_name(parent), parent);
             }
         }
         av_bprintf(part+1, "[%s @ %p] ",
-                 avc->item_name(avcl), avcl);
+                 avc->item_name ? avc->item_name(avcl) : av_default_item_name(avcl), avcl);
     }
 
     if (*print_prefix && (level > AV_LOG_QUIET) && (flags & AV_LOG_PRINT_LEVEL))
@@ -497,7 +497,7 @@ void ffmpegkit_statistics_callback_function(int frameNumber, float fps, float qu
 }
 
 void process_log(long sessionId, int levelValue, AVBPrint* logMessage) {
-    int activeLogLevel = av_log_get_level();
+    int activeLogLevel = configuredLogLevel;
     NSString* message = [NSString stringWithCString:logMessage->str encoding:NSUTF8StringEncoding];
     if (message == nil) {
         // WE DROP LOGS THAT WE CANNOT DISPLAY
@@ -621,7 +621,7 @@ void process_statistics(long sessionId, int videoFrameNumber, float videoFps, fl
  * Forwards asynchronous messages to Callbacks.
  */
 void callbackBlockFunction() {
-    int activeLogLevel = av_log_get_level();
+    int activeLogLevel = configuredLogLevel;
     if ((activeLogLevel != LevelAVLogQuiet) && (LevelAVLogDebug <= activeLogLevel)) {
         NSLog(@"Async callback block started.\n");
     }
@@ -654,7 +654,7 @@ void callbackBlockFunction() {
                 }
 
             } @catch(NSException *exception) {
-                activeLogLevel = av_log_get_level();
+                activeLogLevel = configuredLogLevel;
                 if ((activeLogLevel != LevelAVLogQuiet) && (LevelAVLogWarning <= activeLogLevel)) {
                     NSLog(@"Async callback block received error: %@n\n", exception);
                     NSLog(@"%@", [exception callStackSymbols]);
@@ -663,7 +663,7 @@ void callbackBlockFunction() {
         }
     }
 
-    activeLogLevel = av_log_get_level();
+    activeLogLevel = configuredLogLevel;
     if ((activeLogLevel != LevelAVLogQuiet) && (LevelAVLogDebug <= activeLogLevel)) {
         NSLog(@"Async callback block stopped.\n");
     }

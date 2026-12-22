@@ -279,11 +279,11 @@ static void avutil_log_format_line(void *avcl, int level, const char *fmt, va_li
                                    avc->parent_log_context_offset);
             if (parent && *parent) {
                 av_bprintf(part+0, "[%s @ %p] ",
-                         (*parent)->item_name(parent), parent);
+                         (*parent)->item_name ? (*parent)->item_name(parent) : av_default_item_name(parent), parent);
             }
         }
         av_bprintf(part+1, "[%s @ %p] ",
-                 avc->item_name(avcl), avcl);
+                 avc->item_name ? avc->item_name(avcl) : av_default_item_name(avcl), avcl);
     }
 
     if (*print_prefix && (level > AV_LOG_QUIET) && (flags & AV_LOG_PRINT_LEVEL))
@@ -321,7 +321,7 @@ static void logCallbackDataAdd(int level, AVBPrint *data) {
     std::atomic_fetch_add(&sessionInTransitMessageCountMap[globalSessionId % SESSION_MAP_SIZE], 1);
 }
 
-static void statisticsCallbackDataAdd(int frameNumber, float fps, float quality, int64_t size, int time, double bitrate, double speed) {
+static void statisticsCallbackDataAdd(int frameNumber, float fps, float quality, int64_t size, double time, double bitrate, double speed) {
     std::unique_lock<std::recursive_mutex> lock(callbackDataMutex, std::defer_lock);
     CallbackData* callbackData = new CallbackData(globalSessionId, frameNumber, fps, quality, size, time, bitrate, speed);
 
@@ -431,7 +431,7 @@ void ffmpegkit_statistics_callback_function(int frameNumber, float fps, float qu
 }
 
 static void process_log(long sessionId, int levelValueInt, AVBPrint* logMessage) {
-    int activeLogLevel = av_log_get_level();
+    int activeLogLevel = configuredLogLevel;
     ffmpegkit::Level levelValue = static_cast<ffmpegkit::Level>(levelValueInt);
     std::shared_ptr<ffmpegkit::Log> log = std::make_shared<ffmpegkit::Log>(sessionId, levelValue, logMessage->str);
     bool globalCallbackDefined = false;
@@ -504,7 +504,7 @@ static void process_log(long sessionId, int levelValueInt, AVBPrint* logMessage)
     }
 }
 
-void process_statistics(long sessionId, int videoFrameNumber, float videoFps, float videoQuality, long size, double time, double bitrate, double speed) {
+void process_statistics(long sessionId, int videoFrameNumber, float videoFps, float videoQuality, int64_t size, double time, double bitrate, double speed) {
     std::shared_ptr<ffmpegkit::Statistics> statistics = std::make_shared<ffmpegkit::Statistics>(sessionId, videoFrameNumber, videoFps, videoQuality, size, time, bitrate, speed);
 
     auto session = ffmpegkit::FFmpegKitConfig::getSession(sessionId);
@@ -533,7 +533,7 @@ void process_statistics(long sessionId, int videoFrameNumber, float videoFps, fl
 }
 
 void callbackThreadFunction() {
-    int activeLogLevel = av_log_get_level();
+    int activeLogLevel = configuredLogLevel;
     if ((activeLogLevel != ffmpegkit::LevelAVLogQuiet) && (ffmpegkit::LevelAVLogDebug <= activeLogLevel)) {
         std::cout << "Async callback block started." << std::endl;
     }
@@ -570,14 +570,14 @@ void callbackThreadFunction() {
             }
 
         } catch(const std::exception& exception) {
-            activeLogLevel = av_log_get_level();
+            activeLogLevel = configuredLogLevel;
             if ((activeLogLevel != ffmpegkit::LevelAVLogQuiet) && (ffmpegkit::LevelAVLogWarning <= activeLogLevel)) {
                 std::cout << "Async callback block received error: " << exception.what() << std::endl;
             }
         }
     }
 
-    activeLogLevel = av_log_get_level();
+    activeLogLevel = configuredLogLevel;
     if ((activeLogLevel != ffmpegkit::LevelAVLogQuiet) && (ffmpegkit::LevelAVLogDebug <= activeLogLevel)) {
         std::cout << "Async callback block stopped." << std::endl;
     }
