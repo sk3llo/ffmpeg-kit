@@ -169,6 +169,12 @@ static std::string session_to_json(const std::shared_ptr<Session>& session) {
     auto st = std::chrono::duration_cast<std::chrono::milliseconds>(session->getStartTime().time_since_epoch()).count();
     w.Int64(st);
     w.Key("command"); w.String(session->getCommand().c_str());
+    w.Key("arguments");
+    w.StartArray();
+    if (auto arguments = session->getArguments()) {
+        for (const auto& argument : *arguments) w.String(argument.c_str());
+    }
+    w.EndArray();
     w.Key("type"); w.Int(session_type_id(session));
 
     if (session->isMediaInformation()) {
