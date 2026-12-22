@@ -46,6 +46,7 @@ endif
 ifeq ($(TARGET_ARCH_ABI), arm64-v8a)
     MY_ARCH_FLAGS := ARM64_V8A
     MY_ARM_NEON := true
+    MY_LDFLAGS := -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
 endif
 ifeq ($(TARGET_ARCH_ABI), x86)
     MY_ARCH_FLAGS := X86
@@ -54,6 +55,7 @@ endif
 ifeq ($(TARGET_ARCH_ABI), x86_64)
     MY_ARCH_FLAGS := X86_64
     MY_ARM_NEON := true
+    MY_LDFLAGS := -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384
 endif
 
 include $(CLEAR_VARS)
@@ -63,6 +65,7 @@ LOCAL_SRC_FILES := ffmpegkit_abidetect.c
 LOCAL_CFLAGS := -Wall -Wextra -Werror -Wno-unused-parameter -DFFMPEG_KIT_${MY_ARCH_FLAGS}
 LOCAL_C_INCLUDES := $(FFMPEG_INCLUDES)
 LOCAL_LDLIBS := -llog -lz -landroid
+LOCAL_LDFLAGS := $(MY_LDFLAGS)
 LOCAL_STATIC_LIBRARIES := cpu-features
 LOCAL_ARM_NEON := ${MY_ARM_NEON}
 include $(BUILD_SHARED_LIBRARY)
@@ -115,6 +118,7 @@ ifeq ($(MY_BUILD_GENERIC_FFMPEG_KIT), true)
     LOCAL_C_INCLUDES := $(LOCAL_PATH)
     LOCAL_CFLAGS := $(MY_CFLAGS)
     LOCAL_LDLIBS := $(MY_LDLIBS)
+    LOCAL_LDFLAGS := $(MY_LDFLAGS)
     APP_ALLOW_MISSING_DEPS := true
     LOCAL_SHARED_LIBRARIES := libavfilter libavformat libavcodec libavutil libswresample libavdevice libswscale
     ifeq ($(APP_STL), c++_shared)
