@@ -4,6 +4,12 @@
 # cross compiling.
 export ac_cv_va_copy=C99
 
+# Without them fontconfig treats every font directory as a local disk with
+# working timestamps. Calling either needs a disk space entry in the app's
+# privacy manifest.
+export ac_cv_func_fstatfs=no
+export ac_cv_func_fstatvfs=no
+
 # ALWAYS CLEAN THE PREVIOUS BUILD
 make distclean 2>/dev/null 1>/dev/null
 

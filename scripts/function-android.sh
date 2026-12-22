@@ -453,6 +453,8 @@ get_size_optimization_ldflags() {
   esac
 }
 
+# 16 KB page devices need the RELRO segment, which follows common-page-size,
+# to end on a 16 KB boundary as well as the LOAD segments.
 get_arch_specific_ldflags() {
   case ${ARCH} in
   arm-v7a)
@@ -462,13 +464,13 @@ get_arch_specific_ldflags() {
     echo "-march=armv7-a -mfpu=neon -mfloat-abi=softfp -Wl,--fix-cortex-a8"
     ;;
   arm64-v8a)
-    echo "-march=armv8-a"
+    echo "-march=armv8-a -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
     ;;
   x86)
     echo "-march=i686"
     ;;
   x86-64)
-    echo "-march=x86-64"
+    echo "-march=x86-64 -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
     ;;
   esac
 }
