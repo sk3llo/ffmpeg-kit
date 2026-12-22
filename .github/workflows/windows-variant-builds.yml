@@ -1,0 +1,106 @@
+name: windows variant builds
+
+# Builds the per-variant Windows bundles (libffmpegkit.dll, the FFmpeg DLLs and
+# the MSYS2 UCRT64 DLLs they load) that ffmpeg_kit_flutter consumes, and uploads
+# them as workflow artifacts.
+#
+# The dependencies are MSYS2's current UCRT64 packages, so their versions move
+# between runs: each artifact carries pacman-packages.txt, which the licence
+# notices of a release must be generated from.
+
+on:
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: 'Space-separated variants (default: all 9)'
+        required: false
+        default: 'min min-gpl https https-gpl audio video full full-gpl converter-gpl'
+      version:
+        description: 'FFmpegKit version used in artifact names'
+        required: false
+        default: '9.1.1'
+
+jobs:
+  resolve:
+    name: resolve variant matrix
+    runs-on: ubuntu-22.04
+    outputs:
+      matrix: ${{ steps.set.outputs.matrix }}
+    steps:
+      - id: set
+        run: |
+          echo "matrix=$(jq -cn --arg v "$VARIANTS" '{variant: ($v | split(" "))}')" >> "$GITHUB_OUTPUT"
+        env:
+          VARIANTS: ${{ github.event.inputs.variants }}
+
+  build:
+    name: windows ${{ matrix.variant }}
+    needs: resolve
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.resolve.outputs.matrix) }}
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      # windows.sh and the scripts it sources must keep their LF line endings.
+      - run: git config --global core.autocrlf false
+        shell: bash
+
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make diffutils libarchive git
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-nasm mingw-w64-ucrt-x86_64-zlib mingw-w64-ucrt-x86_64-bzip2
+            mingw-w64-ucrt-x86_64-libiconv mingw-w64-ucrt-x86_64-rapidjson
+            mingw-w64-ucrt-x86_64-gmp mingw-w64-ucrt-x86_64-gnutls
+            mingw-w64-ucrt-x86_64-lame mingw-w64-ucrt-x86_64-libilbc mingw-w64-ucrt-x86_64-libvorbis
+            mingw-w64-ucrt-x86_64-opencore-amr mingw-w64-ucrt-x86_64-vo-amrwbenc mingw-w64-ucrt-x86_64-opus
+            mingw-w64-ucrt-x86_64-shine mingw-w64-ucrt-x86_64-libsoxr mingw-w64-ucrt-x86_64-speex
+            mingw-w64-ucrt-x86_64-twolame mingw-w64-ucrt-x86_64-dav1d mingw-w64-ucrt-x86_64-fontconfig
+            mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-fribidi mingw-w64-ucrt-x86_64-kvazaar
+            mingw-w64-ucrt-x86_64-libass mingw-w64-ucrt-x86_64-libtheora mingw-w64-ucrt-x86_64-libvpx
+            mingw-w64-ucrt-x86_64-libwebp mingw-w64-ucrt-x86_64-snappy mingw-w64-ucrt-x86_64-zimg
+            mingw-w64-ucrt-x86_64-libxml2 mingw-w64-ucrt-x86_64-aom mingw-w64-ucrt-x86_64-openh264
+            mingw-w64-ucrt-x86_64-openjpeg2 mingw-w64-ucrt-x86_64-srt mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-chromaprint mingw-w64-ucrt-x86_64-tesseract-ocr mingw-w64-ucrt-x86_64-harfbuzz
+            mingw-w64-ucrt-x86_64-x264 mingw-w64-ucrt-x86_64-x265 mingw-w64-ucrt-x86_64-xvidcore
+            mingw-w64-ucrt-x86_64-vid.stab mingw-w64-ucrt-x86_64-rubberband
+
+      # The commit every other platform builds FFmpeg n9.1 from.
+      - name: FFmpeg n9.1
+        run: |
+          git clone --quiet --depth 1 --branch n9.1 https://github.com/FFmpeg/FFmpeg src/ffmpeg
+          test "$(git -C src/ffmpeg rev-parse HEAD)" = 74e4393595cf2b5857f0da925c4e0dd74ea306e5
+
+      - name: build
+        run: |
+          FFMPEGKIT_VARIANT=${{ matrix.variant }} ./windows.sh > build-driver.log 2>&1 || true
+          tail -40 build-driver.log
+          test -f prebuilt/bundle-windows/x86_64/bin/libffmpegkit.dll
+          pacman -Q > pacman-packages.txt
+          git rev-parse HEAD > COMMIT
+
+      - name: smoke test
+        run: |
+          b=prebuilt/bundle-windows/x86_64
+          gcc -O1 -I"$b/include" tools/windows/smoke.c -o smoke.exe "$b/bin/libffmpegkit.dll"
+          PATH="$PWD/$b/bin:$PATH" ./smoke.exe 2>/dev/null
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ffmpeg-kit-windows-x86_64-${{ matrix.variant }}-${{ github.event.inputs.version }}
+          path: |
+            prebuilt/bundle-windows/x86_64/bin
+            prebuilt/bundle-windows/x86_64/include
+            pacman-packages.txt
+            COMMIT
+            build-driver.log
+            build.log

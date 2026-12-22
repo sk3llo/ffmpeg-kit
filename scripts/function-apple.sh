@@ -500,6 +500,7 @@ create_ffmpeg_framework() {
     fi
 
     build_info_plist "${FFMPEG_LIB_FRAMEWORK_RESOURCE_PATH}/Info.plist" "${FFMPEG_LIB}" "com.antonkarpenko.ffmpegkit.${CAPITAL_CASE_FFMPEG_LIB_NAME}" "${FFMPEG_LIB_VERSION}" "${FFMPEG_LIB_VERSION}" "${ARCHITECTURE_VARIANT}"
+    build_privacy_manifest "${FFMPEG_LIB_FRAMEWORK_RESOURCE_PATH}/PrivacyInfo.xcprivacy" "${FFMPEG_LIB_FRAMEWORK_PATH}/${FFMPEG_LIB}" "${ARCHITECTURE_VARIANT}" || exit_framework "${FFMPEG_LIB}"
 
     echo -e "DEBUG: ${FFMPEG_LIB} framework built for $(get_apple_architecture_variant "${ARCHITECTURE_VARIANT}") platform successfully\n" 1>>"${BASEDIR}"/build.log 2>&1
   done
@@ -582,6 +583,7 @@ create_ffmpeg_kit_framework() {
 
   build_info_plist "${FFMPEG_KIT_FRAMEWORK_RESOURCE_PATH}/Info.plist" "ffmpegkit" "com.antonkarpenko.ffmpegkit.FFmpegKit" "${FFMPEG_KIT_VERSION}" "${FFMPEG_KIT_VERSION}" "${ARCHITECTURE_VARIANT}"
   build_modulemap "${FFMPEG_KIT_FRAMEWORK_PATH}/Modules/module.modulemap"
+  build_privacy_manifest "${FFMPEG_KIT_FRAMEWORK_RESOURCE_PATH}/PrivacyInfo.xcprivacy" "${FFMPEG_KIT_FRAMEWORK_PATH}/ffmpegkit" "${ARCHITECTURE_VARIANT}" || exit_framework "ffmpegkit"
 
   echo -e "DEBUG: ffmpeg-kit framework built for $(get_apple_architecture_variant "${ARCHITECTURE_VARIANT}") platform successfully\n" 1>>"${BASEDIR}"/build.log 2>&1
 }
@@ -962,6 +964,70 @@ framework module ffmpegkit {
   export *
 }
 EOF
+}
+
+#
+# Writes the privacy manifest of a framework from the required-reason APIs its
+# binary imports. Apple reads it per framework on every platform but macOS; an
+# app's own manifest does not cover a framework. A binary that imports none of
+# the listed functions gets no file.
+#
+# 1. manifest path
+# 2. framework binary
+# 3. architecture variant
+#
+build_privacy_manifest() {
+  local MANIFEST_PATH="$1"
+  local CATEGORY
+  local ACCESSED_API_TYPES=""
+
+  if [[ $3 -eq ${ARCH_VAR_MACOS} ]]; then
+    return 0
+  fi
+
+  local CATEGORIES=$(nm -u "$2" 2>>"${BASEDIR}"/build.log | sed -E 's/^ *//; s/\$INODE64$//' | awk '
+    /^_(stat|fstat|lstat|fstatat|getattrlistbulk)$/ { print "FileTimestamp" }
+    /^_(statfs|statvfs|fstatfs|fstatvfs)$/ { print "DiskSpace" }
+    /^_(getattrlist|fgetattrlist|getattrlistat)$/ { print "FileTimestamp"; print "DiskSpace" }
+    /^_(mach_absolute_time|mach_continuous_time)$/ { print "SystemBootTime" }' | sort -u)
+
+  for CATEGORY in ${CATEGORIES}; do
+    local REASONS
+    case ${CATEGORY} in
+    FileTimestamp)
+      # files in the app's container; files the user granted access to
+      REASONS="<string>C617.1</string><string>3B52.1</string>"
+      ;;
+    *)
+      echo -e "ERROR: $2 imports a ${CATEGORY} API, which has no reason chosen in build_privacy_manifest\n" 1>>"${BASEDIR}"/build.log 2>&1
+      return 1
+      ;;
+    esac
+    ACCESSED_API_TYPES+="<dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategory${CATEGORY}</string><key>NSPrivacyAccessedAPITypeReasons</key><array>${REASONS}</array></dict>"
+  done
+
+  if [[ -z ${ACCESSED_API_TYPES} ]]; then
+    return 0
+  fi
+
+  cat >"${MANIFEST_PATH}" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>${ACCESSED_API_TYPES}</array>
+</dict>
+</plist>
+EOF
+
+  plutil -lint -s "${MANIFEST_PATH}" 1>>"${BASEDIR}"/build.log 2>&1
 }
 
 build_info_plist() {
