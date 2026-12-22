@@ -5,8 +5,9 @@ name: windows variant builds
 # them as workflow artifacts.
 #
 # The dependencies are MSYS2's current UCRT64 packages, so their versions move
-# between runs: each artifact carries pacman-packages.txt, which the licence
-# notices of a release must be generated from.
+# between runs. Each run writes its own LICENSES/ from the packages it installed
+# (tools/windows/licenses.sh) and uploads the release zip: bin/, include/ and
+# LICENSES/.
 
 on:
   workflow_dispatch:
@@ -93,13 +94,24 @@ jobs:
           gcc -O1 -I"$b/include" tools/windows/smoke.c -o smoke.exe "$b/bin/libffmpegkit.dll"
           PATH="$PWD/$b/bin:$PATH" ./smoke.exe 2>/dev/null
 
+      # licenses.sh compares each bundled DLL with the installed package's, so
+      # it runs here, in the environment that built the bundle.
+      - name: licenses and release zip
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+        run: |
+          b=prebuilt/bundle-windows/x86_64
+          bash tools/windows/licenses.sh ${{ matrix.variant }} "$VERSION" "$b" "$b/LICENSES"
+          zip="$(cygpath -w "$PWD")\\ffmpeg-kit-windows-x86_64-${{ matrix.variant }}-$VERSION.zip"
+          (cd "$b" && /c/Windows/System32/tar.exe -a -c -f "$zip" bin include LICENSES)
+          sha256sum ffmpeg-kit-windows-x86_64-${{ matrix.variant }}-$VERSION.zip
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ffmpeg-kit-windows-x86_64-${{ matrix.variant }}-${{ github.event.inputs.version }}
           path: |
-            prebuilt/bundle-windows/x86_64/bin
-            prebuilt/bundle-windows/x86_64/include
+            ffmpeg-kit-windows-x86_64-${{ matrix.variant }}-${{ github.event.inputs.version }}.zip
             pacman-packages.txt
             COMMIT
             build-driver.log
